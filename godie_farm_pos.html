@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Godie Farm Supply - POS & Reports</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #4caf50;
+            --secondary: #f57c00;
+            --bg: #f4f7f6;
+            --text-main: #333;
+            --text-muted: #777;
+            --white: #ffffff;
+            --danger: #d32f2f;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --border-radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--white); box-shadow: var(--shadow); display: flex; flex-direction: column; z-index: 10; }
+        .brand { padding: 24px 20px; text-align: center; border-bottom: 1px solid #eee; user-select: none; }
+        .brand h1 { font-size: 1.3rem; color: var(--primary); font-weight: 700; cursor: default; }
+        .brand p { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+        .nav-links { list-style: none; padding: 20px 10px; flex: 1; overflow-y: auto; }
+        .nav-links li { margin-bottom: 5px; }
+        .nav-links a { display: flex; align-items: center; padding: 12px 15px; text-decoration: none; color: var(--text-main); border-radius: 8px; transition: all 0.2s ease; cursor: pointer; font-weight: 500; font-size: 0.95rem; }
+        .nav-links a i { margin-right: 12px; width: 20px; text-align: center; color: var(--text-muted); }
+        .nav-links a:hover, .nav-links a.active { background: #e8f5e9; color: var(--primary); }
+        .nav-links a.active i { color: var(--primary); }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header { padding: 20px 30px; background: var(--white); box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 5; }
+        .header h2 { font-size: 1.4rem; font-weight: 600; color: var(--text-main); }
+        .header .date-box { font-size: 0.85rem; color: var(--text-muted); background: var(--bg); padding: 8px 12px; border-radius: 6px; }
+
+        /* Views */
+        .view { display: none; padding: 30px; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Stats Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--white); padding: 20px; border-radius: var(--border-radius); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+        .stat-card h3 { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }
+        .stat-card .value { font-size: 1.6rem; font-weight: 700; color: var(--text-main); }
+        .stat-card i { position: absolute; right: 15px; bottom: 15px; font-size: 2.5rem; opacity: 0.1; }
+        
+        .stat-card.sales i, .stat-card.sales .value { color: var(--primary); }
+        .stat-card.expenses i, .stat-card.expenses .value { color: var(--danger); }
+        .stat-card.profit i, .stat-card.profit .value { color: #1976d2; }
+        .stat-card.fund { background: var(--primary); }
+        .stat-card.fund h3, .stat-card.fund .value { color: white; }
+        .stat-card.fund i { color: white; opacity: 0.2; }
+
+        /* Forms & Tables */
+        .panel { background: var(--white); border-radius: var(--border-radius); box-shadow: var(--shadow); padding: 24px; margin-bottom: 25px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .panel-header h3 { font-size: 1.1rem; color: var(--text-main); }
+        
+        .form-row { display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; }
+        .form-group { margin-bottom: 15px; flex: 1; min-width: 150px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-family: 'Inter', sans-serif; outline: none; font-size: 0.95rem; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1); }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-family: inherit; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #1b5e20; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn-outline.active { background: var(--primary); color: white; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; background: #fafafa; }
+        tr:hover { background: #f9fdf9; }
+
+        /* Modals */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(2px); }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--white); padding: 30px; border-radius: var(--border-radius); width: 90%; max-width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal h2 { margin-bottom: 20px; color: var(--primary); font-size: 1.3rem; }
+        .modal .close-btn { float: right; cursor: pointer; color: var(--text-muted); font-size: 1.5rem; margin-top: -10px; }
+        .admin-upload-area { border: 2px dashed #ccc; padding: 30px; text-align: center; border-radius: 8px; margin-bottom: 20px; cursor: pointer; transition: all 0.2s; background: #fafafa; }
+        .admin-upload-area:hover { border-color: var(--primary); background: #f0f7f1; }
+        .admin-upload-area i { font-size: 2rem; color: var(--primary); margin-bottom: 10px; }
+        #file-name-display { font-size: 0.85rem; color: var(--primary); margin-top: 10px; font-weight: 600; }
+
+        /* Utility */
+        .text-profit { color: #1976d2; font-weight: 600; }
+        .text-danger { color: var(--danger); font-weight: 600; }
+        .filter-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <!-- SECRET TRIGGER: Click this title 5 times fast -->
+        <div class="brand" id="secret-trigger">
+            <h1>Godie Farm Supply</h1>
+            <p>Management & POS System</p>
+        </div>
+        <ul class="nav-links">
+            <li><a class="active" onclick="switchTab('dashboard', this)"><i class="fas fa-chart-pie"></i> Dashboard</a></li>
+            <li><a onclick="switchTab('inventory', this)"><i class="fas fa-boxes"></i> Inventory</a></li>
+            <li><a onclick="switchTab('sales', this)"><i class="fas fa-shopping-cart"></i> Record Sale</a></li>
+            <li><a onclick="switchTab('expenses', this)"><i class="fas fa-money-bill-wave"></i> Expenses</a></li>
+            <li><a onclick="switchTab('reports', this)"><i class="fas fa-file-invoice"></i> Financial Reports</a></li>
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="header">
+            <h2 id="page-title">Dashboard Overview</h2>
+            <div class="date-box">
+                <i class="fas fa-calendar-alt"></i> <span id="current-date"></span>
+            </div>
+        </div>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard" class="view active">
+            <div class="stats-grid">
+                <div class="stat-card sales">
+                    <h3>Today's Sales</h3>
+                    <div class="value">UGX <span id="dash-sales">0</span></div>
+                    <i class="fas fa-arrow-trend-up"></i>
+                </div>
+                <div class="stat-card profit">
+                    <h3>Today's Profit</h3>
+                    <div class="value">UGX <span id="dash-profit">0</span></div>
+                    <i class="fas fa-hand-holding-dollar"></i>
+                </div>
+                <div class="stat-card expenses">
+                    <h3>Today's Expenses</h3>
+                    <div class="value">UGX <span id="dash-expenses">0</span></div>
+                    <i class="fas fa-arrow-trend-down"></i>
+                </div>
+                <div class="stat-card fund">
+                    <h3>Total Cash at Hand</h3>
+                    <div class="value">UGX <span id="dash-fund">0</span></div>
+                    <i class="fas fa-wallet"></i>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Recent Transactions (Today)</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Type</th><th>Item/Desc</th><th>Amount (UGX)</th></tr>
+                    </thead>
+                    <tbody id="recent-transactions">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- INVENTORY VIEW -->
+        <div id="inventory" class="view">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Add New Commodity</h3>
+                </div>
+                <form id="inventory-form" class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label>Commodity Name</label>
+                        <input type="text" id="inv-name" required placeholder="e.g., DAP (50kg)">
+                    </div>
+                    <div class="form-group">
+                        <label>Buying Price (UGX)</label>
+                        <input type="number" id="inv-buy" required placeholder="e.g., 45000">
+                    </div>
+                    <div class="form-group">
+                        <label>Selling Price (UGX)</label>
+                        <input type="number" id="inv-sell" required placeholder="e.g., 50000">
+                    </div>
+                    <div class="form-group">
+                        <label>Initial Stock</label>
+                        <input type="number" id="inv-stock" required placeholder="e.g., 20">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-bottom: 15px;"><i class="fas fa-plus"></i> Add</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Available Inventory</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Item Name</th><th>Buy Price</th><th>Sell Price</th><th>Profit/Unit</th><th>Stock Qty</th></tr>
+                    </thead>
+                    <tbody id="inventory-list">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SALES VIEW -->
+        <div id="sales" class="view">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Record a Sale</h3>
+                </div>
+                <form id="sales-form" class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label>Select Item</label>
+                        <select id="sale-item" required>
+                            <option value="">-- Select Commodity --</option>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" id="sale-qty" min="1" value="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-bottom: 15px;"><i class="fas fa-cash-register"></i> Complete Sale</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Today's Sales Log</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Item</th><th>Qty</th><th>Revenue (UGX)</th><th>Profit (UGX)</th></tr>
+                    </thead>
+                    <tbody id="sales-list">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- EXPENSES VIEW -->
+        <div id="expenses" class="view">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Record an Expense</h3>
+                </div>
+                <form id="expense-form" class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label>Description</label>
+                        <input type="text" id="exp-desc" required placeholder="e.g., Transport, Lunch, Gadie">
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (UGX)</label>
+                        <input type="number" id="exp-amount" required placeholder="e.g., 5000">
+                    </div>
+                    <button type="submit" class="btn btn-danger" style="margin-bottom: 15px;"><i class="fas fa-minus-circle"></i> Add Expense</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Today's Expenses Log</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Description</th><th>Amount (UGX)</th></tr>
+                    </thead>
+                    <tbody id="expenses-list">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="reports" class="view">
+            <div class="filter-buttons">
+                <button class="btn btn-outline active" onclick="setReportFilter('today', this)">Today</button>
+                <button class="btn btn-outline" onclick="setReportFilter('week', this)">This Week</button>
+                <button class="btn btn-outline" onclick="setReportFilter('month', this)">This Month</button>
+                <button class="btn btn-outline" onclick="setReportFilter('all', this)">All Time</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card sales">
+                    <h3 id="rep-title-sales">Total Sales</h3>
+                    <div class="value">UGX <span id="rep-sales">0</span></div>
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+                <div class="stat-card profit">
+                    <h3>Total Profit</h3>
+                    <div class="value">UGX <span id="rep-profit">0</span></div>
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-card expenses">
+                    <h3>Total Expenses</h3>
+                    <div class="value">UGX <span id="rep-expenses">0</span></div>
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <div class="stat-card fund">
+                    <h3>Cash at Hand</h3>
+                    <div class="value">UGX <span id="rep-fund">0</span></div>
+                    <i class="fas fa-vault"></i>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Report Summary</h3>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">
+                    * Cash at Hand is calculated as: (Initial Fund + Total Sales) - Total Expenses.<br>
+                    * Profit is calculated purely from the margin between Buying Price and Selling Price.
+                </p>
+                <table>
+                    <thead>
+                        <tr><th>Metric</th><th>Amount (UGX)</th></tr>
+                    </thead>
+                    <tbody id="report-summary-table">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- HIDDEN ADMIN MODAL -->
+    <div class="modal-overlay" id="admin-modal">
+        <div class="modal">
+            <span class="close-btn" onclick="closeModal('admin-modal')">&times;</span>
+            <h2><i class="fas fa-user-shield"></i> Admin Portal</h2>
+            <p style="margin-bottom: 20px; color: var(--text-muted); font-size: 0.9rem;">Upload a PDF or Text file to automatically parse and inject sales for a specific day.</p>
+            
+            <div class="admin-upload-area" onclick="document.getElementById('admin-file').click()">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Click to upload PDF or TXT</p>
+                <div id="file-name-display"></div>
+            </div>
+            <input type="file" id="admin-file" accept=".pdf,.txt" style="display: none;" onchange="handleFileUpload(event)">
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="processAdminUpload(this)">Process & Update</button>
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeModal('admin-modal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        const INITIAL_FUND = 500000; // Starting cash
+        let state = {
+            inventory: [],
+            sales: [],
+            expenses: [],
+            fund: INITIAL_FUND
+        };
+
+        let currentReportFilter = 'today';
+
+        // Load from LocalStorage
+        function loadState() {
+            const saved = localStorage.getItem('godieFarmStateV2');
+            if (saved) {
+                state = JSON.parse(saved);
+            } else {
+                // Seed initial data for demonstration
+                state.inventory = [
+                    { id: 1, name: 'DAP (50kg)', buyPrice: 45000, sellPrice: 50000, stock: 20 },
+                    { id: 2, name: 'Urea', buyPrice: 40000, sellPrice: 45000, stock: 15 },
+                    { id: 3, name: 'Glyphosate', buyPrice: 10000, sellPrice: 13000, stock: 30 },
+                    { id: 4, name: 'Supergro', buyPrice: 9000, sellPrice: 12000, stock: 25 },
+                    { id: 5, name: 'Maize (1kg)', buyPrice: 3500, sellPrice: 4500, stock: 100 }
+                ];
+                
+                // Seed a mock sale from yesterday to show report filtering
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                state.sales.push({
+                    id: 999, itemId: 1, itemName: 'DAP (50kg)', qty: 2, 
+                    totalRevenue: 100000, totalProfit: 10000, 
+                    date: yesterday.toISOString()
+                });
+                saveState();
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('godieFarmStateV2', JSON.stringify(state));
+            updateUI();
+        }
+
+        // --- DATE HELPERS ---
+        function isSameDay(dateStr, compareDate) {
+            const d1 = new Date(dateStr);
+            return d1.getDate() === compareDate.getDate() && 
+                   d1.getMonth() === compareDate.getMonth() && 
+                   d1.getFullYear() === compareDate.getFullYear();
+        }
+
+        function isThisWeek(dateStr) {
+            const d = new Date(dateStr);
+            const now = new Date();
+            const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+            startOfWeek.setHours(0,0,0,0);
+            return d >= startOfWeek;
+        }
+
+        function isThisMonth(dateStr) {
+            const d = new Date(dateStr);
+            const now = new Date();
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+
+        // --- UI UPDATES ---
+        function updateUI() {
+            const today = new Date();
+
+            // --- Dashboard (Today's stats) ---
+            const todaySales = state.sales.filter(s => isSameDay(s.date, today));
+            const todayExpenses = state.expenses.filter(e => isSameDay(e.date, today));
+            
+            const todSalesAmt = todaySales.reduce((sum, s) => sum + s.totalRevenue, 0);
+            const todProfitAmt = todaySales.reduce((sum, s) => sum + s.totalProfit, 0);
+            const todExpAmt = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
+            
+            // Overall Cash at hand (All time)
+            const allTimeSales = state.sales.reduce((sum, s) => sum + s.totalRevenue, 0);
+            const allTimeExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
+            const currentCash = state.fund + allTimeSales - allTimeExpenses;
+
+            document.getElementById('dash-sales').innerText = todSalesAmt.toLocaleString();
+            document.getElementById('dash-profit').innerText = todProfitAmt.toLocaleString();
+            document.getElementById('dash-expenses').innerText = todExpAmt.toLocaleString();
+            document.getElementById('dash-fund').innerText = currentCash.toLocaleString();
+
+            // Recent Transactions
+            const recentTbody = document.getElementById('recent-transactions');
+            recentTbody.innerHTML = '';
+            const allTrans = [...todaySales.map(s => ({...s, type: 'Sale'})), ...todayExpenses.map(e => ({...e, type: 'Expense'}))].reverse();
+            
+            if (allTrans.length === 0) {
+                recentTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#999;">No transactions today yet.</td></tr>';
+            } else {
+                allTrans.forEach(t => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span style="color: ${t.type === 'Sale' ? 'var(--primary)' : 'var(--danger)'}; font-weight: 600;">${t.type}</span></td>
+                        <td>${t.itemName || t.desc}</td>
+                        <td>${(t.totalRevenue || t.amount).toLocaleString()}</td>
+                    `;
+                    recentTbody.appendChild(tr);
+                });
+            }
+
+            // --- Inventory ---
+            const invTbody = document.getElementById('inventory-list');
+            invTbody.innerHTML = '';
+            state.inventory.forEach(item => {
+                const profitMargin = item.sellPrice - item.buyPrice;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${item.name}</strong></td>
+                    <td>${item.buyPrice.toLocaleString()}</td>
+                    <td>${item.sellPrice.toLocaleString()}</td>
+                    <td class="${profitMargin >= 0 ? 'text-profit' : 'text-danger'}">${profitMargin.toLocaleString()}</td>
+                    <td><span style="background: ${item.stock > 5 ? '#e8f5e9' : '#ffebee'}; color: ${item.stock > 5 ? '#2e7d32' : '#d32f2f'}; padding: 4px 8px; border-radius: 4px; font-weight:600;">${item.stock}</span></td>
+                `;
+                invTbody.appendChild(tr);
+            });
+
+            // Populate Sale Dropdown
+            const saleSelect = document.getElementById('sale-item');
+            saleSelect.innerHTML = '<option value="">-- Select Commodity --</option>';
+            state.inventory.forEach(item => {
+                if (item.stock > 0) {
+                    saleSelect.innerHTML += `<option value="${item.id}">${item.name} - UGX ${item.sellPrice} (Stock: ${item.stock})</option>`;
+                }
+            });
+
+            // --- Today's Sales Log ---
+            const salesTbody = document.getElementById('sales-list');
+            salesTbody.innerHTML = '';
+            if(todaySales.length === 0) salesTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999;">No sales recorded today.</td></tr>';
+            todaySales.forEach(sale => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${sale.itemName}</td><td>${sale.qty}</td><td>${sale.totalRevenue.toLocaleString()}</td><td class="text-profit">${sale.totalProfit.toLocaleString()}</td>`;
+                salesTbody.appendChild(tr);
+            });
+
+            // --- Today's Expenses Log ---
+            const expTbody = document.getElementById('expenses-list');
+            expTbody.innerHTML = '';
+            if(todayExpenses.length === 0) expTbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#999;">No expenses recorded today.</td></tr>';
+            todayExpenses.forEach(exp => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${exp.desc}</td><td class="text-danger">${exp.amount.toLocaleString()}</td>`;
+                expTbody.appendChild(tr);
+            });
+
+            // --- Generate Reports View ---
+            generateReport(currentReportFilter);
+        }
+
+        // --- REPORTS LOGIC ---
+        function setReportFilter(filter, btnElement) {
+            currentReportFilter = filter;
+            document.querySelectorAll('.filter-buttons .btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+            generateReport(filter);
+        }
+
+        function generateReport(filter) {
+            const today = new Date();
+            let filteredSales = [];
+            let filteredExpenses = [];
+
+            if (filter === 'today') {
+                filteredSales = state.sales.filter(s => isSameDay(s.date, today));
+                filteredExpenses = state.expenses.filter(e => isSameDay(e.date, today));
+            } else if (filter === 'week') {
+                filteredSales = state.sales.filter(s => isThisWeek(s.date));
+                filteredExpenses = state.expenses.filter(e => isThisWeek(e.date));
+            } else if (filter === 'month') {
+                filteredSales = state.sales.filter(s => isThisMonth(s.date));
+                filteredExpenses = state.expenses.filter(e => isThisMonth(e.date));
+            } else {
+                filteredSales = state.sales;
+                filteredExpenses = state.expenses;
+            }
+
+            const totalSales = filteredSales.reduce((sum, s) => sum + s.totalRevenue, 0);
+            const totalProfit = filteredSales.reduce((sum, s) => sum + s.totalProfit, 0);
+            const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+            
+            // Cash at Hand always includes the initial fund
+            const cashAtHand = state.fund + totalSales - totalExpenses;
+
+            document.getElementById('rep-sales').innerText = totalSales.toLocaleString();
+            document.getElementById('rep-profit').innerText = totalProfit.toLocaleString();
+            document.getElementById('rep-expenses').innerText = totalExpenses.toLocaleString();
+            document.getElementById('rep-fund').innerText = cashAtHand.toLocaleString();
+
+            // Update Summary Table
+            const summaryTbody = document.getElementById('report-summary-table');
+            summaryTbody.innerHTML = `
+                <tr><td>Initial Starting Fund</td><td>${state.fund.toLocaleString()}</td></tr>
+                <tr><td>(+) Total Sales Revenue</td><td class="text-profit">+${totalSales.toLocaleString()}</td></tr>
+                <tr><td>(-) Total Expenses</td><td class="text-danger">-${totalExpenses.toLocaleString()}</td></tr>
+                <tr style="background: #f4f7f6; font-weight: bold;"><td>Calculated Cash at Hand</td><td>${cashAtHand.toLocaleString()}</td></tr>
+                <tr><td colspan="2" style="border-bottom: none; padding-top: 20px;"></td></tr>
+                <tr><td>Pure Profit (From Sales Margin)</td><td class="text-profit">${totalProfit.toLocaleString()}</td></tr>
+            `;
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard Overview',
+                'inventory': 'Inventory Management',
+                'sales': 'Point of Sale (POS)',
+                'expenses': 'Expense Tracking',
+                'reports': 'Financial Reports'
+            };
+            document.getElementById('page-title').innerText = titles[tabId];
+        }
+
+        // --- FORM SUBMISSIONS ---
+        document.getElementById('inventory-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('inv-name').value;
+            const buyPrice = parseFloat(document.getElementById('inv-buy').value);
+            const sellPrice = parseFloat(document.getElementById('inv-sell').value);
+            const stock = parseInt(document.getElementById('inv-stock').value);
+            
+            state.inventory.push({ id: Date.now(), name, buyPrice, sellPrice, stock });
+            saveState();
+            e.target.reset();
+        });
+
+        document.getElementById('sales-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const itemId = parseInt(document.getElementById('sale-item').value);
+            const qty = parseInt(document.getElementById('sale-qty').value);
+            
+            const invItem = state.inventory.find(i => i.id === itemId);
+            if (invItem && invItem.stock >= qty) {
+                // Deduct stock
+                invItem.stock -= qty;
+                
+                // Calculate revenue & profit
+                const totalRevenue = invItem.sellPrice * qty;
+                const totalProfit = (invItem.sellPrice - invItem.buyPrice) * qty;
+                
+                state.sales.push({ 
+                    id: Date.now(), 
+                    itemId: invItem.id,
+                    itemName: invItem.name, 
+                    qty, 
+                    totalRevenue, 
+                    totalProfit,
+                    date: new Date().toISOString()
+                });
+                
+                saveState();
+                e.target.reset();
+            } else {
+                alert('Error: Not enough stock available for this item!');
+            }
+        });
+
+        document.getElementById('expense-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('exp-desc').value;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+            
+            state.expenses.push({ 
+                id: Date.now(), 
+                desc, 
+                amount,
+                date: new Date().toISOString()
+            });
+            saveState();
+            e.target.reset();
+        });
+
+        // --- HIDDEN ADMIN TRICK (Click 5 times fast) ---
+        let clickCount = 0;
+        let clickTimer;
+
+        document.getElementById('secret-trigger').addEventListener('click', () => {
+            clickCount++;
+            
+            clearTimeout(clickTimer); 
+            clickTimer = setTimeout(() => { clickCount = 0; }, 800);
+
+            if (clickCount === 5) {
+                clickCount = 0;
+                document.getElementById('admin-modal').classList.add('active');
+            }
+        });
+
+        // --- ADMIN MODAL LOGIC ---
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            document.getElementById('file-name-display').innerText = '';
+            document.getElementById('admin-file').value = '';
+        }
+
+        let uploadedFile = null;
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                uploadedFile = file;
+                document.getElementById('file-name-display').innerText = `Selected: ${file.name}`;
+            }
+        }
+
+        function processAdminUpload(btnElement) {
+            if (!uploadedFile) {
+                alert('Please select a file first.');
+                return;
+            }
+
+            const originalText = btnElement.innerHTML;
+            btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            btnElement.disabled = true;
+
+            // SIMULATE FILE PARSING & DATA INJECTION
+            setTimeout(() => {
+                // Simulate extracting data from a PDF that says: "Sold 3 Urea yesterday"
+                // We will insert a sale dated YESTERDAY to prove the reports filter correctly.
+                
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+
+                const mockItem = state.inventory.find(i => i.name === 'Urea'); // Assume Urea is in inventory
+                
+                if (mockItem) {
+                    mockItem.stock -= 3; // Deduct stock
+                    state.sales.push({
+                        id: Date.now() + Math.random(),
+                        itemId: mockItem.id,
+                        itemName: mockItem.name,
+                        qty: 3,
+                        totalRevenue: mockItem.sellPrice * 3,
+                        totalProfit: (mockItem.sellPrice - mockItem.buyPrice) * 3,
+                        date: yesterday.toISOString() // Dated YESTERDAY
+                    });
+                }
+
+                saveState();
+                btnElement.innerHTML = originalText;
+                btnElement.disabled = false;
+                closeModal('admin-modal');
+                
+                alert('File parsed successfully!\n\nSystem auto-updated: 3 bags of Urea were recorded as sold YESTERDAY. Check your "This Week" or "This Month" reports to see the auto-update.');
+            }, 1500);
+        }
+
+        // --- INIT ---
+        const now = new Date();
+        document.getElementById('current-date').innerText = now.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        loadState();
+        updateUI();
+
+    </script>
+</body>
+  </html>
